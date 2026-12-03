@@ -169,7 +169,11 @@
     gBrowser.tabContainer.addEventListener("TabSelect", () => setTimeout(fit, 50));
     // the favicon arrives after the page starts loading
     gBrowser.tabContainer.addEventListener("TabAttrModified", (e) => {
-      if (e.target === gBrowser.selectedTab && e.detail?.changed?.includes("image")) later();
+      if (e.target !== gBrowser.selectedTab || !e.detail?.changed?.includes("image")) return;
+      later();
+      // the site may have a new icon: read it again (Places stores it a moment after the tab shows it)
+      const spec = gBrowser.currentURI?.spec;
+      if (spec) setTimeout(() => saveIcon(spec, true).then((f) => { if (f) later(); }), 800);
     });
     gBrowser.addProgressListener({ onLocationChange: () => setTimeout(fit, 50),
       QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]) });
@@ -301,33 +305,84 @@
   const ICONS = PathUtils.join(RUN, "panacea-zen-icons");
   const INDEX = PathUtils.join(ICONS, "index.json");
   const icons = {}, asked = new Set();
-  const ICON_V = ".i2";                     // bumped when the saved icons change (i2: dark ones lightened)
+  const ICON_V = ".i4";                     // bumped when the saved icons change (i2: dark ones lightened, i3: SVG drawn to PNG, content-named, i4: newest icon)
   let indexTimer = null;
   const hostOf = (spec) => { try { return Services.io.newURI(spec).host; } catch (e) { return ""; } };
-  async function saveIcon(spec) {
+  // force: read the icon again (the site may have changed it) and replace the saved one if it differs
+  async function saveIcon(spec, force) {
     const host = hostOf(spec);
     if (!host || !/^https?:/.test(spec)) return "";
-    if (icons[host]) return icons[host];
-    if (asked.has(spec)) return "";
+    if (icons[host] && !force) return icons[host];
+    if (asked.has(spec) && !force) return "";
     asked.add(spec);
     try {
-      const fav = await PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(spec));
-      if (!fav || !fav.rawData || !fav.rawData.length) return "";
-      const mt = fav.mimeType || "";
+      const fav = await newestIcon(spec) || await PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(spec));
+      if (!fav || !fav.rawData || !fav.rawData.length) return icons[host] || "";
+      let mt = fav.mimeType || "", data = new Uint8Array(fav.rawData);
+      // SVGs are drawn here (dark chrome, so "prefers-color-scheme: dark" icons get their light
+      // colours) and saved as PNG: the island's SVG renderer ignores media queries and styles
+      if (/svg/.test(mt)) { const png = await drawn(data, mt, 128); if (png) { data = png; mt = "image/png"; } }
       const ext = /svg/.test(mt) ? "svg" : /png/.test(mt) ? "png" : /jpe?g/.test(mt) ? "jpg"
                 : /webp/.test(mt) ? "webp" : /gif/.test(mt) ? "gif" : "ico";
-      const base = PathUtils.join(ICONS, host.replace(/[^a-z0-9.-]/gi, "_") + ICON_V);
-      await IOUtils.makeDirectory(ICONS, { ignoreExisting: true, permissions: 0o700 });
       // a dark one-colour icon on a transparent background (GitHub's, X's...) would vanish on
       // the black island and dock: it's saved with its colours inverted, as a PNG
-      const light = await lightened(fav.rawData, mt || "image/" + ext);
+      const light = await lightened(data, mt || "image/" + ext);
+      const bytes = light || data;
+      // named by content, so a changed icon gets a new file and nothing shows a cached old one
+      let h = 0x811c9dc5;
+      for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 16777619);
+      const base = PathUtils.join(ICONS, host.replace(/[^a-z0-9.-]/gi, "_") + ICON_V + "-" + (h >>> 0).toString(16));
       const file = light ? base + ".png" : base + "." + ext;
-      await IOUtils.write(file, light || new Uint8Array(fav.rawData));
+      if (icons[host] === file) return file;
+      await IOUtils.makeDirectory(ICONS, { ignoreExisting: true, permissions: 0o700 });
+      await IOUtils.write(file, bytes);
+      const old = icons[host];
       icons[host] = file;
+      try { delete glowColors[host]; } catch (e) {}   // declared further down
+      if (old && old !== file) IOUtils.remove(old).catch(() => {});
       clearTimeout(indexTimer);
       indexTimer = setTimeout(() => IOUtils.writeUTF8(INDEX, JSON.stringify(icons) + "\n").catch(() => {}), 300);
       return file;
-    } catch (e) { return ""; }
+    } catch (e) { return icons[host] || ""; }
+  }
+  // Places keeps every icon a page ever had (a site that changed its icon has the old and the new
+  // one, same size), and getFaviconForPage may return the old one: take the most recently fetched
+  // (its expiry is renewed on each fetch), then the largest. null -> fall back to getFaviconForPage.
+  async function newestIcon(spec) {
+    try {
+      const db = await PlacesUtils.promiseDBConnection();
+      const rows = await db.execute(
+        "SELECT i.data, i.icon_url FROM moz_icons i JOIN moz_icons_to_pages ip ON ip.icon_id = i.id " +
+        "JOIN moz_pages_w_icons p ON p.id = ip.page_id WHERE p.page_url = :url " +
+        "ORDER BY i.expire_ms DESC, i.width DESC LIMIT 1", { url: spec });
+      if (!rows.length) return null;
+      const raw = rows[0].getResultByName("data"), url = rows[0].getResultByName("icon_url") || "";
+      if (!raw || !raw.length) return null;
+      const b = raw, head = String.fromCharCode(...b.slice(0, 64)).trimStart();
+      const mimeType = /^data:image\/svg/.test(url) || head.startsWith("<") ? "image/svg+xml"
+                     : b[0] === 0x89 && b[1] === 0x50 ? "image/png"
+                     : b[0] === 0xff && b[1] === 0xd8 ? "image/jpeg"
+                     : b[0] === 0x52 && b[1] === 0x49 ? "image/webp"
+                     : b[0] === 0x47 && b[1] === 0x49 ? "image/gif" : "image/x-icon";
+      return { rawData: raw, mimeType };
+    } catch (e) { return null; }
+  }
+  // any image -> PNG bytes at N px (null if it can't be drawn)
+  async function drawn(raw, mime, N) {
+    let url = "";
+    try {
+      url = URL.createObjectURL(new Blob([raw], { type: mime }));
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const c = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+      const w = img.naturalWidth || N, hh = img.naturalHeight || N, k = N / Math.max(w, hh);
+      c.width = c.height = N;
+      c.getContext("2d").drawImage(img, (N - w * k) / 2, (N - hh * k) / 2, w * k, hh * k);
+      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+      return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+    } catch (e) { return null; }
+    finally { if (url) URL.revokeObjectURL(url); }
   }
   // dark, nearly colourless, with real transparency around it -> inverted PNG bytes; else null
   async function lightened(raw, mime) {
@@ -363,7 +418,7 @@
   }
   async function seedIcons() {
     // only files saved by this version (older ones were never checked for dark icons)
-    try { const old = JSON.parse(await IOUtils.readUTF8(INDEX)); for (const h in old) if (old[h].includes(ICON_V + ".") && await IOUtils.exists(old[h])) icons[h] = old[h]; } catch (e) {}
+    try { const old = JSON.parse(await IOUtils.readUTF8(INDEX)); for (const h in old) if (old[h].includes(ICON_V + "-") && await IOUtils.exists(old[h])) icons[h] = old[h]; } catch (e) {}
     for (const t of gBrowser.tabs) { const s = t.linkedBrowser?.currentURI?.spec; if (s) await saveIcon(s); }
     try {
       const db = await PlacesUtils.promiseDBConnection();

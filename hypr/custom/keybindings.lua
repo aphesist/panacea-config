@@ -19,8 +19,11 @@ local function claudeBind(id, default, cmd)
     if combo ~= "" then hl.bind(combo, hl.dsp.exec_cmd(cmd)) end
 end
 local HOME = os.getenv("HOME")
--- open the chat (Panacea has no shortcut for it)
-claudeBind("claudeChat", "SUPER + C", "qs -p " .. HOME .. "/.config/panacea ipc call pill chat")
+-- the island's tabs: the same shortcut opens its tab, switches to it, or closes it; with Keep
+-- focus on, opening it also sends typing to the island (portal-patch: tab). Home is Panacea's
+-- own pillControls shortcut (Super+H, set in its Shortcuts page).
+claudeBind("claudeChat", "SUPER + C", "qs -p " .. HOME .. "/.config/panacea ipc call pill tab chat")
+claudeBind("zenTab", "SUPER + Z", "qs -p " .. HOME .. "/.config/panacea ipc call pill tab zentab")
 -- "Ask Claude about this": the selected text or a screen area, into the chat
 claudeBind("askClaude", "SUPER + SHIFT + C", HOME .. "/.config/panacea/scripts/custom/ask_claude.sh")
 

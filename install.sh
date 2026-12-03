@@ -40,6 +40,7 @@ printf 'XDG_SESSION_TYPE=wayland\n' > "$CFG/environment.d/50-session-type.conf" 
 say "Spotify theme (Spicetify)"
 put spotify/spotify-flags.conf "$CFG/spotify-flags.conf"   # native Wayland: scales with the display
 put electron/vesktop-flags.conf "$CFG/vesktop-flags.conf"  # Discord (Vesktop), same reason
+put electron/obsidian-user-flags.conf "$CFG/obsidian/user-flags.conf"  # Obsidian, same reason
 # Vesktop shows up as Discord: name and icon (Papirus' discord.svg, into the local hicolor theme),
 # Discord tray and splash pictures (Vesktop's user assets)
 put electron/vesktop.desktop "$HOME/.local/share/applications/vesktop.desktop"

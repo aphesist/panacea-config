@@ -59,3 +59,7 @@ end
 -- disabled via settings.json (bind_lidOn/bind_lidOff = "") so the lock
 -- isn't started twice; panacea-lock's flock dedupes vs hypridle.
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(BIN .. "panacea-lock"), { locked = true })
+
+-- Battery charge limit: the firmware resets it to 100 on reboot, so re-apply the
+-- one chosen in Settings > System > Battery (hypridle re-applies it after sleep).
+hl.on("hyprland.start", function() hl.exec_cmd(BIN .. "charge-limit apply") end)
