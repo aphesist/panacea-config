@@ -106,6 +106,14 @@ if [ -n "$ZP" ] && [ -d "$ZEN/$ZP" ]; then
     install -m 644 "$HERE/zen/sidebar/panacea-sidebar.uc.js" "$ZEN/$ZP/chrome/JS/panacea-sidebar.uc.js"   # extensions + settings in the sidebar footer
     install -m 644 "$HERE/zen/home/panacea-home.uc.js" "$ZEN/$ZP/chrome/JS/panacea-home.uc.js"   # the start / new-tab page (resource://panacea-home/)
     install -Dm 644 "$HERE/zen/home/index.html" "$ZEN/$ZP/chrome/home/index.html"
+    # keyboard navigation (hints, command bar, find from the dock, help): the script, its page actors
+    # and defaults, its look; chrome/keys.json is yours to edit (only created if missing; reloads live)
+    install -Dm 644 "$HERE/zen/keys/panacea-keys.uc.js" "$ZEN/$ZP/chrome/JS/panacea-keys.uc.js"
+    for f in "$HERE"/zen/keys/actors/*.sys.mjs "$HERE"/zen/keys/settings/* "$HERE/zen/keys/keys.default.json"; do
+        install -Dm 644 "$f" "$ZEN/$ZP/chrome/JS/panacea-keys/$(basename "$f")"
+    done
+    install -m 644 "$HERE/zen/keys/panacea-keys.css" "$ZEN/$ZP/chrome/panacea-keys.css"
+    [ -f "$ZEN/$ZP/chrome/keys.json" ] || install -m 644 "$HERE/zen/keys/keys.default.json" "$ZEN/$ZP/chrome/keys.json"
     rm -rf "$ZEN/$ZP/chrome/JS/panacea-scroll.uc.js" "$ZEN/$ZP/chrome/JS/PanaceaScroll"   # retired scroll nubs
     echo "  done - restart Zen to see it (dock off: about:config, panacea.zen.dock = false)"
 else

@@ -626,29 +626,57 @@
                                             no scrolling unless the tabs really don't fit */
     }
     & #zen-sidebar-foot-buttons { flex: none !important; }
-    /* past 90%: a thin, faint scrollbar and a soft fade at the list's ends (no lines) */
-    & .workspace-arrowscrollbox::part(scrollbox) {
+    /* past 90%: the open tabs scroll between two fixed lines: the top one is drawn on the list's
+       own box (above its scrolling part), the bottom one is the buttons' divider. Zen pads the
+       list's end with three tabs of empty space (padding-block-end): gone. Soft fades at both
+       ends while there is more to scroll that way. */
+    & .workspace-arrowscrollbox {
+      padding-top: 21px !important;
+      &::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        top: 10px !important; bottom: auto !important;
+        left: calc(50% - 11px) !important;
+        width: 22px !important; height: 1px !important;
+        opacity: 1 !important;
+        background: rgba(255, 255, 255, 0.13) !important;
+        pointer-events: none !important;
+      }
+      &::after { display: none !important; }
+    }
+    & .workspace-arrowscrollbox::part(scrollbox),
+    & .workspace-arrowscrollbox[overflowing]::part(scrollbox) {
       scrollbar-width: thin !important;
       scrollbar-color: rgba(255, 255, 255, 0.16) transparent !important;
+      padding-block-end: 0 !important;
     }
+    /* ::part() from this (user) sheet doesn't reach Zen's scrollbox, so: the fade is a mask on the
+       list's own box (its first 21px, the top line, always shown), and Zen's empty end padding
+       (3 tabs + 4 margins) is cancelled by pulling the tabs' section up by as much */
     & .workspace-arrowscrollbox[overflowing] {
-      &::before, &::after { display: none !important; }
-      &::part(scrollbox) {
-        mask-image: linear-gradient(to bottom, transparent, black 14px, black calc(100% - 14px), transparent) !important;
-      }
-      &[scrolledtostart]::part(scrollbox) {
-        mask-image: linear-gradient(to bottom, black calc(100% - 14px), transparent) !important;
-      }
-      &[scrolledtoend]::part(scrollbox) {
-        mask-image: linear-gradient(to bottom, transparent, black 14px) !important;
+      --pk-f: 18px;
+      mask-image: linear-gradient(to bottom, black 21px, transparent 21px, black calc(21px + var(--pk-f)), black calc(100% - var(--pk-f)), transparent) !important;
+      & > .zen-workspace-normal-tabs-section {
+        margin-bottom: calc(-1 * (var(--tab-min-height) * 3 + var(--tab-margin-block) * 4)) !important;
       }
     }
+    & .workspace-arrowscrollbox[overflowing][scrolledtostart] {
+      mask-image: linear-gradient(to bottom, black calc(100% - var(--pk-f)), transparent) !important;
+    }
+    & .workspace-arrowscrollbox[overflowing][scrolledtoend] {
+      mask-image: linear-gradient(to bottom, black 21px, transparent 21px, black calc(21px + var(--pk-f))) !important;
+    }
+    & .workspace-arrowscrollbox[overflowing][scrolledtostart][scrolledtoend] { mask-image: none !important; }
   }
 
   /* three groups, always apart, however few tabs: pinned | open tabs | the buttons below. One
      divider style: a short centred hairline with room on both sides. Zen hides the pinned/open
      divider when a Space has no pinned tabs of its own; here it stays (Essentials are pinned too). */
   & #navigator-toolbox:not([animate="true"]) {
+    & .zen-workspace-pinned-tabs-section:not(:has(> tab, > tab-group, > zen-folder)) .pinned-tabs-container-separator {
+      display: none !important;
+    }
     & .zen-workspace-pinned-tabs-section .pinned-tabs-container-separator {
       height: 21px !important;
       opacity: 1 !important;

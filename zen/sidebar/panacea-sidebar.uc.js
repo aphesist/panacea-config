@@ -126,6 +126,23 @@
                    margin: cs.margin, clip: cs.clipPath.slice(0, 60), parent: el.parentNode?.id || el.parentNode?.localName };
       }
       if (ws?.scrollbox?.scrollbox) out.listInner = { scrollH: ws.scrollbox.scrollbox.scrollHeight, clientH: ws.scrollbox.scrollbox.clientHeight };
+      // what fills the list: every box in it, flattened two levels (finds a stray tall one)
+      const kids = [];
+      const walk = (node, depth) => {
+        for (const c of node.children || []) {
+          const r = c.getBoundingClientRect(), cs = getComputedStyle(c);
+          kids.push({ d: depth, tag: c.localName, id: c.id || undefined, cls: (c.className?.baseVal ?? c.className ?? "").toString().slice(0, 70) || undefined,
+                      y: Math.round(r.y), h: Math.round(r.height), disp: cs.display, vis: cs.visibility,
+                      mt: cs.marginTop, mb: cs.marginBottom, pt: cs.paddingTop, pb: cs.paddingBottom,
+                      label: c.getAttribute?.("label")?.slice(0, 30) || undefined, hidden: c.hidden || undefined });
+          if (depth < 2 && !/^tab$/.test(c.localName)) walk(c, depth + 1);
+        }
+      };
+      if (ws) walk(ws, 0);
+      if (ws?.scrollbox?.shadowRoot) for (const c of ws.scrollbox.shadowRoot.querySelectorAll("*")) {
+        const r = c.getBoundingClientRect(); if (r.height > 30) kids.push({ shadow: true, tag: c.localName, id: c.id || undefined, part: c.getAttribute("part") || undefined, y: Math.round(r.y), h: Math.round(r.height) });
+      }
+      out.listKids = kids;
       IOUtils.writeUTF8(PathUtils.join(RUN, "panacea-zen-sidebar.json"), JSON.stringify(out, null, 1) + "\n").catch(() => {});
     } catch (e) {
       IOUtils.writeUTF8(PathUtils.join(RUN, "panacea-zen-sidebar.json"), JSON.stringify({ error: String(e) }) + "\n").catch(() => {});

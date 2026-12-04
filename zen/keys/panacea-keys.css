@@ -1,0 +1,324 @@
+/* Panacea keys: the look of the keyboard layer (hints, chooser, command bar, find, help, toasts).
+ * Loaded by JS/panacea-keys.uc.js and reloaded live when this file changes.
+ * Part of panacea-config (zen/keys). The theme is the tokens below: change them here.
+ * Kit rules (panacea-island DESIGN.md): no strokes, soft translucent dark surfaces, concentric
+ * corners, small type, on is white. The one colour inside Zen is Zen's orange. */
+
+:root {
+  /* ---------------------------------------------------------------- theme tokens */
+  --pk-font: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+  --pk-icon: "Phosphor-Bold", "Phosphor Bold";
+  --pk-icon-fill: "Phosphor-Fill", "Phosphor Fill";
+  --pk-frame: var(--p0, #050505);             /* the notch: the frame's own black */
+  --pk-glass: rgba(20, 20, 20, .97);          /* menus, palette, sheet, toasts */
+  --pk-blur: blur(28px) saturate(1.2);
+  --pk-fg: #ffffff;
+  --pk-soft: rgba(255, 255, 255, .7);
+  --pk-muted: rgba(255, 255, 255, .45);
+  --pk-faint: rgba(255, 255, 255, .28);
+  --pk-on: #f4f4f4;                           /* "on is white" */
+  --pk-on-ink: #0a0a0a;
+  --pk-surface: rgba(255, 255, 255, .075);
+  --pk-selected: rgba(255, 255, 255, .12);
+  --pk-kbd: rgba(255, 255, 255, .09);
+  --pk-field: #1a1a1a;                        /* the input inside the notch */
+  --pk-accent: var(--p-accent, #f76f53);      /* Zen's orange: the prompt, the caret */
+  --pk-scrim: rgba(0, 0, 0, .35);
+  --pk-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  --pk-r-surface: 20px;                       /* palette, sheet */
+  --pk-r-control: 14px;                       /* rows, fields */
+  --pk-r-small: 10px;
+  --pk-r-notch: 22px;                         /* = the dock's --dock-r-out */
+  --pk-ease: cubic-bezier(0.22, 1, 0.36, 1);  /* the island's ease */
+  --pk-size: 13px;
+  --pk-speed: 1;                              /* animation length multiplier (0 = none) */
+  --pk-notch-cmd-w: 720px;                    /* the command bar out of the notch (A2b) */
+  --pk-notch-find-w: 430px;                   /* find (A5a) */
+  --pk-mode-h: 30px;                          /* the mode tab (P1) */
+  --pk-mode-r: 14px;
+  --pk-mode-insert: #ffffff;
+  --pk-mode-hint: var(--pk-accent);
+  --pk-mode-pass: rgba(255, 255, 255, .5);
+
+  /* hints (A1a: small pills) */
+  --pk-hint-bg: rgba(44, 44, 44, .94);
+  --pk-hint-fg: #ffffff;
+  --pk-hint-typed: var(--pk-faint);
+  --pk-hint-h: 21px;
+  --pk-hint-size: 11.5px;
+  --pk-hint-weight: 700;
+  --pk-hint-case: uppercase;                  /* or none */
+  --pk-hint-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+  --pk-hint-dx: -8px;                         /* offset from the target's top-left */
+  --pk-hint-dy: -13px;
+  --pk-pick-ring: 0 0 0 2px #fff, 0 0 0 7px rgba(255, 255, 255, .12);
+
+  /* find highlight (settings.findHighlight in keys.json picks the set: white | orange) */
+  --pk-find-white-cur-bg: #f4f4f4;
+  --pk-find-white-cur-fg: #0a0a0a;
+  --pk-find-white-other-bg: rgba(160, 160, 160, .38);
+  --pk-find-orange-cur-bg: #f76f53;
+  --pk-find-orange-cur-fg: #0a0a0a;
+  --pk-find-orange-other-bg: rgba(247, 111, 83, .30);
+  --pk-find-light-cur-bg: #1d1d1d;            /* white mode on a light page */
+  --pk-find-light-cur-fg: #ffffff;
+  --pk-find-light-other-bg: rgba(0, 0, 0, .14);
+
+  /* the help side panel (A4c), a page beside the page */
+  --pk-side-w: 380px;
+  --pk-side-bg: var(--p1, #0e0e0e);
+}
+
+/* ---------------------------------------------------------------- base */
+#pk-root, #pk-root * { box-sizing: border-box; }
+#pk-root {
+  position: fixed; inset: 0; pointer-events: none; z-index: 2147483000;
+  font-family: var(--pk-font); font-size: var(--pk-size); color: var(--pk-fg);
+  -moz-osx-font-smoothing: grayscale;
+}
+#pk-root .pk-ic { font-family: var(--pk-icon); font-style: normal; font-weight: normal; line-height: 1; display: inline-block; flex: none; text-align: center; }
+#pk-root .pk-ic.f { font-family: var(--pk-icon-fill); }
+#pk-root .pk-glass { background: var(--pk-glass); backdrop-filter: var(--pk-blur); border-radius: var(--pk-r-surface); }
+#pk-root .pk-kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 6px; background: var(--pk-kbd); color: var(--pk-soft); font: 600 11px var(--pk-font); white-space: nowrap;
+}
+#pk-root .pk-cap { font-size: 11px; color: var(--pk-muted); letter-spacing: .6px; font-weight: 600; }
+#pk-root .pk-chip {
+  height: 18px; padding: 0 7px; border-radius: 9px; font: 600 10.5px var(--pk-font); display: inline-flex; align-items: center;
+  background: rgba(255, 255, 255, .07); color: var(--pk-muted); flex: none;
+}
+#pk-root .pk-chip.sys { background: rgba(255, 255, 255, .14); color: #fff; }
+#pk-root .pk-chip.sys::before { content: ""; width: 5px; height: 5px; border-radius: 3px; background: #fff; margin-right: 5px; }
+#pk-root .pk-dot { width: 6px; height: 6px; border-radius: 3px; background: #fff; display: inline-block; opacity: .85; flex: none; }
+#pk-root input.pk-input {
+  all: unset; flex: 1; min-width: 0; font: inherit; color: var(--pk-fg) !important; caret-color: var(--pk-fg);
+  background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important;
+  padding: 0 !important; margin: 0 !important; height: 100%; appearance: none !important;
+}
+#pk-root input.pk-input::placeholder { color: var(--pk-faint); }
+#pk-root [hidden] { display: none !important; }
+
+/* the hint key trap: focused while hints are up, so keys never reach the page */
+#pk-trap { position: fixed; left: -100px; top: 0; width: 10px; height: 10px; opacity: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------- hints (A1a) */
+#pk-hints { position: fixed; inset: 0; pointer-events: none; }
+#pk-hints .pk-h {
+  position: absolute; height: var(--pk-hint-h); padding: 0 8px; border-radius: calc(var(--pk-hint-h) / 2);
+  display: flex; align-items: center; white-space: nowrap;
+  font: var(--pk-hint-weight) var(--pk-hint-size) var(--pk-font); letter-spacing: .5px; text-transform: var(--pk-hint-case);
+  background: var(--pk-hint-bg); backdrop-filter: blur(10px); box-shadow: var(--pk-hint-shadow); color: var(--pk-hint-fg);
+  transform-origin: left center;
+  transition: opacity calc(.12s * var(--pk-speed)) var(--pk-ease), transform calc(.12s * var(--pk-speed)) var(--pk-ease);
+  animation: pk-pop calc(.14s * var(--pk-speed)) var(--pk-ease) both;
+}
+#pk-hints .pk-h .t { color: var(--pk-hint-typed); }
+#pk-hints .pk-h.n { opacity: 0; transform: scale(.82); }
+#pk-hints .pk-h.ctrl { background: var(--pk-on); color: var(--pk-on-ink); }
+#pk-hints .pk-h.ctrl .t { color: rgba(0, 0, 0, .4); }
+@keyframes pk-pop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- action chooser (A1d) */
+#pk-pick { position: fixed; border-radius: 12px; box-shadow: var(--pk-pick-ring); pointer-events: none; }
+#pk-pick-label {
+  position: fixed; height: 21px; padding: 0 8px; border-radius: 10.5px; background: var(--pk-on); color: var(--pk-on-ink);
+  font: 800 11.5px var(--pk-font); display: flex; align-items: center; letter-spacing: .5px; text-transform: var(--pk-hint-case);
+}
+#pk-chooser {
+  position: fixed; width: 296px; padding: 6px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); pointer-events: auto;
+  animation: pk-rise calc(.18s * var(--pk-speed)) var(--pk-ease) both;
+}
+#pk-chooser .ah { padding: 8px 10px 8px; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+#pk-chooser .au { font-size: 11px; color: var(--pk-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pk-chooser .am {
+  height: 34px; border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 8px;
+  color: var(--pk-soft); font-size: 12.5px; cursor: default;
+}
+#pk-chooser .am .pk-ic { color: var(--pk-muted); width: 16px; font-size: 16px; }
+#pk-chooser .am .al { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pk-chooser .am .pk-kbd { min-width: 22px; }
+#pk-chooser .am.sel { background: var(--pk-selected); color: #fff; }
+#pk-chooser .am.sel .pk-ic { color: #fff; }
+#pk-chooser .af { display: flex; gap: 8px; align-items: center; padding: 8px 10px 6px; font-size: 10.5px; color: var(--pk-muted); }
+@keyframes pk-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- command rows (A2a / A2b) */
+#pk-root .crow {
+  height: 40px; border-radius: var(--pk-r-control); display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  color: var(--pk-soft); font-size: 13px; flex: none; cursor: default;
+}
+#pk-root .crow .pk-ic { color: var(--pk-muted); width: 18px; font-size: 17px; }
+#pk-root .crow .ct { color: var(--pk-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52%; flex: none; }
+#pk-root .crow .ct b { color: #fff; font-weight: 800; }
+#pk-root .crow .cs { color: var(--pk-muted); font-size: 11.5px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pk-root .crow .ck { display: flex; gap: 4px; min-width: 46px; justify-content: flex-end; flex: none; }
+#pk-root .crow.sel { background: var(--pk-selected); }
+#pk-root .crow.sel .ct, #pk-root .crow.sel .pk-ic { color: #fff; }
+#pk-root .grp { font-size: 11px; color: var(--pk-muted); letter-spacing: .6px; font-weight: 600; padding: 12px 12px 6px; flex: none; }
+#pk-root .prompt { color: var(--pk-accent); font-weight: 700; flex: none; }
+#pk-root .pk-results { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+#pk-root .pk-empty { padding: 14px 12px; color: var(--pk-muted); font-size: 12px; }
+
+/* scrim over the page (the page's own corners) */
+#pk-scrim {
+  position: fixed; background: var(--pk-scrim); border-radius: var(--zen-webview-border-radius, 10px); pointer-events: auto;
+  animation: pk-fade calc(.18s * var(--pk-speed)) var(--pk-ease) both;
+}
+#pk-scrim.dark { background: rgba(0, 0, 0, .5); }
+@keyframes pk-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* A2a: the centred palette */
+#pk-palette {
+  position: fixed; width: min(660px, 86vw); padding: 8px; box-shadow: var(--pk-shadow); pointer-events: auto;
+  display: flex; flex-direction: column; max-height: 70vh;
+  animation: pk-rise calc(.2s * var(--pk-speed)) var(--pk-ease) both;
+}
+#pk-palette .inp {
+  height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: var(--pk-r-control);
+  background: var(--pk-surface); font-size: 14px; margin-bottom: 4px; flex: none;
+}
+#pk-palette .foot { display: flex; gap: 16px; padding: 10px 12px 4px; color: var(--pk-muted); font-size: 11px; align-items: center; flex: none; }
+#pk-palette .foot span { display: flex; align-items: center; gap: 6px; }
+
+/* ---------------------------------------------------------------- the notch (A2b command bar, A5a find)
+ * The dock, drawn again: a notch in the frame's black rising out of the window's bottom edge, its lower
+ * corners curving into the frame (the same geometry as panacea-dock.css). Shown only while the command
+ * bar or find is open; while it is, the real dock (if it is showing) steps aside. */
+.pk-notch {
+  position: fixed; left: 50%; bottom: 0; translate: -50% 0;
+  width: var(--pk-notch-w, 430px); max-width: calc(100vw - 80px);
+  padding: 10px 8px calc(8px + var(--zen-element-separation, 8px));
+  background: var(--pk-frame); border-radius: var(--pk-r-notch) var(--pk-r-notch) 0 0;
+  display: flex; flex-direction: column; pointer-events: auto;
+  transition: width calc(.32s * var(--pk-speed)) var(--pk-ease), translate calc(.34s * var(--pk-speed)) var(--pk-ease), opacity calc(.22s * var(--pk-speed)) var(--pk-ease);
+}
+.pk-notch.hide { translate: -50% calc(100% + 40px); opacity: 0; pointer-events: none; }
+.pk-notch::before, .pk-notch::after {
+  content: ""; position: absolute; bottom: calc(var(--zen-element-separation, 8px) - 1px);
+  width: var(--pk-r-notch); height: calc(var(--pk-r-notch) + 1px); pointer-events: none;
+}
+.pk-notch::before {
+  left: calc(-1 * var(--pk-r-notch));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 23' preserveAspectRatio='none'%3E%3Cpath fill='%23050505' d='M22 0A22 22 0 0 1 0 22V23H22Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pk-notch::after {
+  right: calc(-1 * var(--pk-r-notch));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 23' preserveAspectRatio='none'%3E%3Cpath fill='%23050505' d='M0 0A22 22 0 0 0 22 22V23H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pk-notch .pk-results { max-height: min(56vh, 520px); padding: 2px 0 6px; }
+.pk-notch .pk-results:empty { display: none; }
+.pk-notch .field {
+  height: 38px; border-radius: var(--pk-r-control); background: var(--pk-field); display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; font-size: 13.5px; color: #ececec; white-space: nowrap; overflow: hidden; flex: none;
+}
+.pk-notch .field .dim { color: #8c8c8c; font-size: 11.5px; flex: none; }
+.pk-notch .field .pk-ic { font-size: 15px; color: var(--pk-muted); }
+.pk-notch .field .nav { font-size: 14px; color: var(--pk-soft); cursor: default; pointer-events: auto; }
+.pk-notch .field .pk-cap { font-weight: 500; display: flex; align-items: center; gap: 6px; flex: none; }
+.pk-notch .field.find { padding-right: 10px; }
+.pk-notch .field.find.none .dim { color: var(--pk-accent); }
+/* the real dock steps aside while the notch is up (only when it is showing at all) */
+:root[pk-notch-open]:not([panacea-solo]) #urlbar#urlbar {
+  opacity: 0 !important; pointer-events: none !important;
+}
+
+/* ---------------------------------------------------------------- help sheet (A4a) */
+#pk-sheet {
+  position: fixed; width: min(980px, 92vw); max-height: 82vh; padding: 22px 26px 18px; box-shadow: var(--pk-shadow); pointer-events: auto;
+  display: flex; flex-direction: column; animation: pk-rise calc(.2s * var(--pk-speed)) var(--pk-ease) both;
+}
+#pk-sheet .top { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex: none; }
+#pk-sheet .top h3 { font-size: 14px; font-weight: 800; margin: 0; }
+#pk-sheet .srch {
+  flex: 0 0 280px; height: 34px; border-radius: 17px; background: var(--pk-surface); display: flex; align-items: center; gap: 8px;
+  padding: 0 14px; color: var(--pk-faint); font-size: 12.5px; margin-left: auto;
+}
+#pk-sheet .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 30px; overflow-y: auto; scrollbar-width: none; }
+#pk-sheet .ft { margin-top: 18px; color: var(--pk-muted); font-size: 11px; display: flex; gap: 18px; flex: none; }
+#pk-sheet .ft span { display: flex; align-items: center; gap: 6px; }
+#pk-root .wh { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; font-size: 12.5px; margin-bottom: 8px; }
+#pk-root .wh .pk-ic { color: var(--pk-muted); font-size: 15px; }
+#pk-root .wr { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 12.5px; }
+#pk-root .wk { display: flex; gap: 4px; min-width: 76px; flex-wrap: wrap; flex: none; }
+#pk-root .wd { color: var(--pk-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+
+/* ---------------------------------------------------------------- help side panel (A4c)
+ * A page beside the page: the web content box gives up the room (margin below), the panel takes it,
+ * with the page's corner radius and the frame's gap around it. */
+:root[pk-side-open] #tabbrowser-tabbox {
+  margin-inline-end: calc(var(--pk-side-w) + var(--zen-element-separation, 8px)) !important;
+}
+#tabbrowser-tabbox { transition: margin-inline-end calc(.32s * var(--pk-speed)) var(--pk-ease); }
+#pk-side {
+  position: fixed; width: var(--pk-side-w); padding: 20px 22px; overflow: hidden;
+  background: var(--pk-side-bg); border-radius: var(--zen-webview-border-radius, 10px); pointer-events: auto;
+  display: flex; flex-direction: column; gap: 18px;
+  transition: opacity calc(.26s * var(--pk-speed)) var(--pk-ease), translate calc(.32s * var(--pk-speed)) var(--pk-ease);
+}
+#pk-side.hide { opacity: 0; translate: 24px 0; pointer-events: none; }
+#pk-side .top { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; flex: none; }
+#pk-side .seg { display: flex; background: var(--pk-surface); border-radius: 15px; padding: 3px; gap: 2px; flex: none; }
+#pk-side .seg span { flex: 1; text-align: center; height: 24px; line-height: 24px; border-radius: 12px; font-size: 11.5px; color: var(--pk-soft); cursor: default; }
+#pk-side .seg span.on { background: var(--pk-on); color: var(--pk-on-ink); font-weight: 700; }
+#pk-side .body { overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 18px; }
+
+/* ---------------------------------------------------------------- toasts (A6a) */
+#pk-toasts {
+  position: fixed; left: 50%; bottom: 66px; translate: -50% 0; display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+#pk-toasts .toast {
+  height: 48px; border-radius: 24px; padding: 0 16px; display: flex; align-items: center; gap: 12px; min-width: 300px; max-width: 560px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55); pointer-events: auto;
+  transition: opacity calc(.25s * var(--pk-speed)) var(--pk-ease), transform calc(.25s * var(--pk-speed)) var(--pk-ease);
+  animation: pk-rise calc(.22s * var(--pk-speed)) var(--pk-ease) both;
+}
+#pk-toasts .toast.old { transform: scale(.96); }
+#pk-toasts .toast.old .c2 { color: var(--pk-soft); }
+#pk-toasts .toast.gone { opacity: 0; transform: translateY(6px); }
+#pk-toasts .toast .pk-ic { font-size: 19px; }
+#pk-toasts .toast .tx { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+#pk-toasts .toast .c1 { font-size: 10.5px; color: var(--pk-muted); }
+#pk-toasts .toast .c2 { font-size: 12.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pk-toasts .toast.err .pk-ic { color: var(--pk-accent); }
+
+/* ---------------------------------------------------------------- hint style: badge (A1b)
+ * theme "hint-style": "badge" in keys.json (or Look in about:keys): a tiny white badge, black ink;
+ * hints that no longer match shrink to dots. */
+[pk-hint-style="badge"] { --pk-hint-dx: -7px; --pk-hint-dy: -8px; }
+[pk-hint-style="badge"] #pk-hints .pk-h {
+  height: 16px; padding: 0 5px; border-radius: 5px; background: var(--pk-on); color: var(--pk-on-ink);
+  font-size: calc(var(--pk-hint-size) - 1px); font-weight: 800; box-shadow: 0 1px 4px rgba(0, 0, 0, .45); backdrop-filter: none;
+}
+[pk-hint-style="badge"] #pk-hints .pk-h .t { display: none; }
+[pk-hint-style="badge"] #pk-hints .pk-h.n {
+  opacity: .7; transform: none; width: 6px; height: 6px; padding: 0; border-radius: 3px; font-size: 0; box-shadow: none;
+}
+[pk-hint-style="badge"] #pk-hints .pk-h.ctrl { background: var(--pk-accent); color: #0a0a0a; }
+
+/* ---------------------------------------------------------------- the mode tab (P1)
+ * Frame black, out of the page's bottom-left corner: its top-left and right sides curve into the
+ * page's edges like the dock. Rises (and widens) when a mode starts, sinks back when it ends. */
+#pk-root .pk-mode {
+  position: fixed; height: var(--pk-mode-h); background: var(--pk-frame);
+  border-radius: 0 var(--pk-mode-r) 0 0; color: var(--pk-mode-insert);
+  translate: 0 0; transition: translate calc(.42s * var(--pk-speed)) var(--pk-ease), color calc(.2s * var(--pk-speed)) ease;
+}
+#pk-root .pk-mode[data-m="hint"] { color: var(--pk-mode-hint); }
+#pk-root .pk-mode[data-m="pass"] { color: var(--pk-mode-pass); }
+#pk-root .pk-mode.hide { translate: 0 calc(100% + var(--pk-mode-r) + 2px); transition-duration: calc(.34s * var(--pk-speed)); }
+#pk-root .pk-mode::before, #pk-root .pk-mode::after {
+  content: ""; position: absolute; width: var(--pk-mode-r); height: var(--pk-mode-r); pointer-events: none;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--pk-mode-r) - .5px), var(--pk-frame) var(--pk-mode-r));
+}
+#pk-root .pk-mode::before { left: 0; top: calc(-1 * var(--pk-mode-r)); }
+#pk-root .pk-mode::after { right: calc(-1 * var(--pk-mode-r)); bottom: 0; }
+#pk-root .pk-mode .clip { height: 100%; overflow: hidden; transition: width calc(.46s * var(--pk-speed)) cubic-bezier(.34, 1.4, .64, 1); }
+#pk-root .pk-mode .in {
+  display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 14px 0 12px; white-space: nowrap;
+  font: 700 10.5px var(--pk-font); letter-spacing: 1px; text-transform: uppercase;
+}
+#pk-root .pk-mode .pk-ic { font-size: 13px; }
+#pk-root .pk-mode.pop .in > * { animation: pk-mode-in calc(.36s * var(--pk-speed)) var(--pk-ease) both; }
+#pk-root .pk-mode.pop .in > .w { animation-delay: calc(.05s * var(--pk-speed)); }
+@keyframes pk-mode-in { from { opacity: 0; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
