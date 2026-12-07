@@ -152,6 +152,64 @@ ColumnLayout {
         }
     }
 
+    // ------------------------------------------------------------- the chat's look
+    // chat-patch.py (panacea-claude-bridge) reads these from their own small file; the chat
+    // follows a change at once.
+    FileView {
+        id: chatUiFile
+        path: Quickshell.env("HOME") + "/.config/panacea-claude/chat-ui.json"
+        watchChanges: true; printErrors: false; blockLoading: true
+        onFileChanged: reload()
+        adapter: JsonAdapter { id: chatUi; property string cardStyle: "dark"; property string pickerStyle: "rich"; property string composerStyle: "stroke" }
+    }
+    SetCard {
+        sys: page.sys
+
+        Text {
+            Layout.fillWidth: true
+            text: "Chat"
+            color: page.sys.colFg
+            font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 1; bold: true }
+        }
+        ColumnLayout {   // a choice you can see: PkPictureChoice (ui/DESIGN.md "Choices")
+            Layout.fillWidth: true; spacing: 10
+            Text { text: "Approval cards"; color: page.sys.pk.fg; font { family: page.sys.pk.font; pixelSize: page.sys.pk.tBody } }
+            PkPictureChoice {
+                sys: page.sys
+                value: chatUi.cardStyle
+                options: [{ id: "dark", text: "Dark", swatch: page.sys.pk.raised, ink: page.sys.pk.fg },
+                          { id: "light", text: "White", swatch: page.sys.pk.on, ink: page.sys.pk.onInk }]
+                onPicked: id => { chatUi.cardStyle = id; chatUiFile.writeAdapter(); }
+            }
+        }
+        Note {
+            text: chatUi.cardStyle === "light" ? "Cards that need you (Allow / Deny) and command replies are white with black text: impossible to miss."
+                                               : "Cards that need you sit in the chat's own dark grey, like everything else."
+        }
+        ColumnLayout {   // the message box: black with a hairline (Grok-like, on trial) or the grey fill
+            Layout.fillWidth: true; spacing: 10
+            Text { text: "Message box"; color: page.sys.pk.fg; font { family: page.sys.pk.font; pixelSize: page.sys.pk.tBody } }
+            PkPictureChoice {
+                sys: page.sys
+                value: chatUi.composerStyle
+                options: [{ id: "stroke", text: "Outline", swatch: page.sys.pk.bg, ink: page.sys.pk.soft, stroke: true },
+                          { id: "fill", text: "Grey", swatch: page.sys.pk.surface, ink: page.sys.pk.soft }]
+                onPicked: id => { chatUi.composerStyle = id; chatUiFile.writeAdapter(); }
+            }
+        }
+        SetSelect {
+            sys: page.sys
+            label: "Command picker"
+            value: chatUi.pickerStyle
+            options: [{ id: "rich", text: "With details" }, { id: "simple", text: "Simple list" }]
+            onPicked: id => { chatUi.pickerStyle = id; chatUiFile.writeAdapter(); }
+        }
+        Note {
+            text: chatUi.pickerStyle === "simple" ? "Typing / shows one list, commands then skills, with what each does and the keys."
+                                                  : "Typing / shows a short list, what the picked command does beside it, and the rest of its name in grey (Tab takes it)."
+        }
+    }
+
     // ------------------------------------------------------------- ask about this
     SetCard {
         sys: page.sys

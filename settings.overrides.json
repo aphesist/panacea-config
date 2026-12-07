@@ -1,4 +1,7 @@
 {
+  "fontFam": "Inter",
+  "fontBody": "Inter",
+  "fontDisplay": "Inter Display",
   "bind_screenshot": "Print",
   "bind_lidOn": "",
   "bind_lidOff": "",

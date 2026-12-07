@@ -37,6 +37,13 @@ mkdir -p "$CFG/environment.d"
 printf 'PROTON_PASS_LINUX_KEYRING=dbus\nPROTON_PASS_DISABLE_TELEMETRY=1\n' > "$CFG/environment.d/60-proton-pass.conf"
 printf 'XDG_SESSION_TYPE=wayland\n' > "$CFG/environment.d/50-session-type.conf"   # tty1 autologin sets none; Zen/Firefox need it for screen sharing
 
+say "Text: Inter, grey antialiasing for the OLED, spring window animations"
+put fontconfig/conf.d/10-oled-grayscale.conf "$CFG/fontconfig/conf.d/10-oled-grayscale.conf"
+put systemd/user/panacea-shell.service.d/text-aa.conf "$CFG/systemd/user/panacea-shell.service.d/text-aa.conf"
+pacman -Q inter-font >/dev/null 2>&1 || echo "  for the island's font: pkexec pacman -S inter-font"
+grep -q 'custom.animations' "$CFG/hypr/custom/custom.lua" 2>/dev/null \
+    || echo 'pcall(require, "custom.animations")   -- window animations as springs' >> "$CFG/hypr/custom/custom.lua"
+
 say "Spotify theme (Spicetify)"
 put spotify/spotify-flags.conf "$CFG/spotify-flags.conf"   # native Wayland: scales with the display
 put electron/vesktop-flags.conf "$CFG/vesktop-flags.conf"  # Discord (Vesktop), same reason

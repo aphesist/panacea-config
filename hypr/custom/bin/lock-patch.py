@@ -28,13 +28,16 @@ import sys
 
 QML = os.path.expanduser("~/.config/panacea/lock.qml")
 PRISTINE = QML + ".pristine"
-VERSION = "v6"
+VERSION = "v7"
 TAG_PREFIX = "// panacea-local patch "
 TAG = TAG_PREFIX + VERSION
 
 RUN = 'Quickshell.env("XDG_RUNTIME_DIR")'
 
 PATCHES = [
+    # v7: the system font is Inter (owner 2026-12-07)
+    ('    readonly property string fontFam: "JetBrainsMono Nerd Font"',
+     '    readonly property string fontFam: "Inter"   ' + TAG),
     # 1. ready marker + start listening for a finger once locked
     (
         "    WlSessionLock {\n        id: lock\n        locked: true\n",

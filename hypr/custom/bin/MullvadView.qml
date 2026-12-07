@@ -11,11 +11,13 @@ import Quickshell.Io
 FocusScope {
     id: view
     required property var sys
+    readonly property var t: sys.pk
     implicitHeight: 560
 
-    readonly property real islandR: sys.cfg.islandRadius > 0 ? sys.cfg.islandRadius : 26
-    readonly property real boxR: Math.max(14, islandR - 6)
-    readonly property real rInner: Math.max(8, boxR - 6)
+    // corners (panacea-island ui/DESIGN.md): a surface or row directly in the island rSurface (14, G2 on cards),
+    // a control inside one rControl (8), fields and buttons pills (h / 2)
+    readonly property real boxR: sys.pk.rSurface
+    readonly property real rInner: sys.pk.rSurface
     readonly property string ctl: sys.scriptDir + "/custom/mullvad_control.py"
 
     property var st: ({})
@@ -108,17 +110,17 @@ FocusScope {
         spacing: 12
 
         // ------------------------------------------------------------ status
-        Rectangle {
+        PkSquircle {
             width: parent.width; height: 112; radius: view.boxR
-            color: Qt.rgba(1, 1, 1, 0.06)
+            color: view.t.surface
             Column {
-                x: 18; anchors.verticalCenter: parent.verticalCenter
+                x: view.t.side; anchors.verticalCenter: parent.verticalCenter   // side rule: the card's 12 padding = 24 from the island side
                 width: parent.width - x - power.width - 34; spacing: 5
                 Row {
                     spacing: 7
                     Rectangle {
                         width: 7; height: 7; radius: 3.5; anchors.verticalCenter: parent.verticalCenter
-                        color: view.isOn ? view.sys.colFg : view.vstate === "blocked" ? view.sys.colCrit : Qt.rgba(1, 1, 1, 0.3)
+                        color: view.isOn ? view.sys.colFg : view.vstate === "blocked" ? view.sys.colCrit : view.t.faint
                         SequentialAnimation on opacity { running: view.isBusy; loops: Animation.Infinite
                             NumberAnimation { to: 0.25; duration: 450 } NumberAnimation { to: 1; duration: 450 } }
                     }
@@ -146,10 +148,10 @@ FocusScope {
             // the one button that matters
             Rectangle {
                 id: power
-                anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right; anchors.rightMargin: view.t.side; anchors.verticalCenter: parent.verticalCenter
                 width: 60; height: 60; radius: 30
-                color: view.isOn ? view.sys.colFg : (powerMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
-                scale: powerMa.pressed ? 0.94 : 1
+                color: view.isOn ? view.sys.colFg : (powerMa.containsMouse ? view.t.controlHover : view.t.control)
+                scale: powerMa.pressed ? 0.97 : 1
                 Behavior on color { ColorAnimation { duration: 200 } }
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 Shape {
@@ -183,30 +185,13 @@ FocusScope {
         }
 
         // ------------------------------------------------------------ servers | settings
-        Rectangle {
+        PkMenuSelect {   // servers | settings: a pop-up (ui/DESIGN.md "Choices")
             id: seg
+            sys: view.sys
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 220; height: 32; radius: 16
-            color: Qt.rgba(1, 1, 1, 0.06)
-            Rectangle {
-                width: parent.width / 2 - 4; height: parent.height - 6; y: 3; radius: height / 2
-                x: view.tab === "servers" ? 3 : parent.width / 2 + 1
-                color: Qt.rgba(1, 1, 1, 0.12)
-                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            }
-            Repeater {
-                model: [{ k: "servers", t: "Servers" }, { k: "settings", t: "Settings" }]
-                delegate: Item {
-                    required property var modelData
-                    required property int index
-                    x: index * seg.width / 2; width: seg.width / 2; height: seg.height
-                    Text { anchors.centerIn: parent; text: parent.modelData.t
-                           color: view.tab === parent.modelData.k ? view.sys.colFg : view.sys.colMuted
-                           Behavior on color { ColorAnimation { duration: 180 } }
-                           font { pixelSize: 12; bold: view.tab === parent.modelData.k; family: view.sys.fontBody } }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.tab = parent.modelData.k }
-                }
-            }
+            options: [{ id: "servers", text: "Servers" }, { id: "settings", text: "Settings" }]
+            value: view.tab
+            onPicked: id => view.tab = id
         }
 
         Item {
@@ -224,14 +209,14 @@ FocusScope {
 
                 Rectangle {
                     id: searchBox
-                    width: parent.width; height: 38; radius: view.rInner
-                    color: search.activeFocus ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(1, 1, 1, 0.055)
+                    width: parent.width; height: 38; radius: height / 2
+                    color: search.activeFocus ? view.t.surfaceHover : view.t.surface
                     Behavior on color { ColorAnimation { duration: 150 } }
                     TextInput {
                         id: search
-                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                        anchors.fill: parent; anchors.leftMargin: view.t.side; anchors.rightMargin: view.t.side
                         verticalAlignment: TextInput.AlignVCenter; clip: true
-                        color: view.sys.colFg; selectionColor: Qt.rgba(1, 1, 1, 0.25)
+                        color: view.sys.colFg; selectionColor: view.t.selection
                         font { pixelSize: 13; family: view.sys.fontFam }
                         onTextChanged: view.query = text
                         Text { anchors.verticalCenter: parent.verticalCenter; visible: !search.text
@@ -243,18 +228,18 @@ FocusScope {
                 Flow {
                     id: recents
                     anchors.top: searchBox.bottom; anchors.topMargin: visible ? 10 : 0
-                    width: parent.width; spacing: 6
+                    x: view.t.side - 8; width: parent.width - x; spacing: 6   // the first word on the content edge
                     visible: !view.query && (view.st.recents || []).length > 0
                     height: visible ? implicitHeight : 0
                     Repeater {
                         model: view.st.recents || []
                         delegate: Rectangle {
                             required property var modelData
-                            width: chipText.implicitWidth + 24; height: 28; radius: 14
-                            color: chipMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.07)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            width: chipText.implicitWidth + 16; height: 28; radius: 14
+                            color: "transparent"   // recent places as bare words, no chips (BUILD-SPEC)
                             Text { id: chipText; anchors.centerIn: parent; text: parent.modelData.label
-                                   color: view.sys.colFg; font { pixelSize: 11; family: view.sys.fontBody } }
+                                   color: chipMa.containsMouse ? view.sys.colFg : view.t.soft
+                                   font { pixelSize: 11; family: view.sys.fontBody; bold: chipMa.containsMouse } }
                             MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: view.pick(parent.modelData.cc, parent.modelData.city) }
                         }
@@ -263,6 +248,8 @@ FocusScope {
 
                 ListView {
                     id: list
+                    layer.enabled: list.contentHeight > list.height + 1   // the kit's scroll fade (build 10)
+                    layer.effect: PkScrollFade { flick: list }
                     anchors.top: recents.bottom; anchors.topMargin: 10
                     anchors.bottom: parent.bottom
                     width: parent.width
@@ -274,7 +261,7 @@ FocusScope {
                         x: list.width - width
                         Behavior on width { NumberAnimation { duration: 120 } }
                         background: Item {}
-                        contentItem: Rectangle { implicitWidth: 3; radius: width / 2; color: Qt.rgba(1, 1, 1, nub.pressed ? 0.55 : 0.32)
+                        contentItem: Rectangle { implicitWidth: 3; radius: width / 2; color: nub.pressed ? view.t.muted : view.t.faint
                                                  opacity: nub.active || nub.hovered ? 1 : 0
                                                  Behavior on opacity { NumberAnimation { duration: 260 } } }
                     }
@@ -283,22 +270,23 @@ FocusScope {
                         required property var modelData
                         readonly property bool open: view.openCountry === modelData.code || (view.query && modelData.byCity)
                         readonly property bool chosen: view.sel.cc === modelData.code
-                        width: list.width - 8
+                        width: list.width
 
                         Rectangle {
                             width: parent.width; height: 42; radius: view.rInner
-                            color: rowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            color: "transparent"
+                            // build 9: the hover pill (BUILD-SPEC "HOVER vs SELECTED"): a flush row's wash, rSurface; the chosen one stays bold, no pill
+                            PkHoverWash { sys: view.sys; radius: view.t.rSurface; hovered: rowMa.containsMouse }
                             Rectangle {
-                                id: badge; x: 10; anchors.verticalCenter: parent.verticalCenter
-                                width: 28; height: 20; radius: 6
-                                color: country.chosen ? view.sys.colFg : Qt.rgba(1, 1, 1, 0.08)
+                                id: badge; x: view.t.side; anchors.verticalCenter: parent.verticalCenter   // the icon column
+                                width: 24; height: 20; radius: view.t.rNested(view.boxR) - 2
+                                color: country.chosen ? view.sys.colFg : view.t.control
                                 Text { anchors.centerIn: parent; text: country.modelData.code.toUpperCase()
                                        color: country.chosen ? view.sys.colBg : view.sys.colMuted
                                        font { pixelSize: 10; bold: true; family: view.sys.fontFam } }
                             }
                             Text {
-                                anchors.left: badge.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                                x: view.t.side + view.t.rowText; anchors.verticalCenter: parent.verticalCenter   // the text column
                                 text: country.modelData.name; color: view.sys.colFg
                                 font { pixelSize: 13; bold: country.chosen; family: view.sys.fontBody }
                             }
@@ -309,7 +297,7 @@ FocusScope {
                             }
                             Shape {
                                 id: chev
-                                anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                                anchors.right: parent.right; anchors.rightMargin: view.t.side; anchors.verticalCenter: parent.verticalCenter
                                 width: 12; height: 12
                                 visible: country.modelData.cities.length > 1
                                 rotation: country.open ? 90 : 0
@@ -344,15 +332,16 @@ FocusScope {
                                         required property var modelData
                                         readonly property bool chosen: country.chosen && (view.sel.city || "") === modelData.code && !view.sel.host
                                         width: cities.width; height: 36; radius: view.rInner
-                                        color: cityMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                                        color: "transparent"
+                                        PkHoverWash { sys: view.sys; radius: view.t.rSurface; hovered: cityMa.containsMouse }   // build 9: the hover pill
                                         Text {
-                                            x: 50; anchors.verticalCenter: parent.verticalCenter
+                                            x: view.t.side + view.t.rowText; anchors.verticalCenter: parent.verticalCenter
                                             text: parent.modelData.name
                                             color: parent.chosen ? view.sys.colFg : (parent.modelData.code ? view.sys.colFg : view.sys.colMuted)
                                             font { pixelSize: 12; bold: parent.chosen; family: view.sys.fontBody }
                                         }
                                         Text {
-                                            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                                            anchors.right: parent.right; anchors.rightMargin: view.t.side; anchors.verticalCenter: parent.verticalCenter
                                             text: view.pending === "loc:" + country.modelData.code + "/" + parent.modelData.code ? "···"
                                                 : parent.chosen ? "Selected"
                                                 : parent.modelData.count ? parent.modelData.count + (parent.modelData.count === 1 ? " server" : " servers") : ""
@@ -376,6 +365,8 @@ FocusScope {
             // -------------------------------------------------------- settings
             Flickable {
                 id: settings
+                layer.enabled: settings.contentHeight > settings.height + 1   // the kit's scroll fade (build 10)
+                layer.effect: PkScrollFade { flick: settings }
                 anchors.fill: parent
                 opacity: view.tab === "settings" ? 1 : 0; visible: opacity > 0
                 x: view.tab === "settings" ? 0 : 16
@@ -387,7 +378,7 @@ FocusScope {
                     id: nub2; policy: ScrollBar.AsNeeded; width: hovered || pressed ? 6 : 3; padding: 0
                     x: settings.width - width
                     background: Item {}
-                    contentItem: Rectangle { implicitWidth: 3; radius: width / 2; color: Qt.rgba(1, 1, 1, nub2.pressed ? 0.55 : 0.32)
+                    contentItem: Rectangle { implicitWidth: 3; radius: width / 2; color: nub2.pressed ? view.t.muted : view.t.faint
                                              opacity: nub2.active || nub2.hovered ? 1 : 0
                                              Behavior on opacity { NumberAnimation { duration: 260 } } }
                 }
@@ -411,11 +402,11 @@ FocusScope {
                             id: section
                             required property var modelData
                             width: setCol.width; spacing: 8
-                            Text { leftPadding: 4; topPadding: 4; text: section.modelData.title; color: view.sys.colMuted
+                            Text { leftPadding: view.t.side; topPadding: 4; text: section.modelData.title; color: view.sys.colMuted
                                    font { pixelSize: 11; family: view.sys.fontBody; letterSpacing: 0.3 } }
-                            Rectangle {
+                            PkSquircle {
                                 width: parent.width; height: rows.implicitHeight + 8; radius: view.boxR
-                                color: Qt.rgba(1, 1, 1, 0.05)
+                                color: view.t.surface
                                 Column {
                                     id: rows; y: 4; width: parent.width
                                     Repeater {
@@ -426,7 +417,7 @@ FocusScope {
                                             readonly property bool value: row.modelData.d ? !!(view.st.dns || {})[row.modelData.k] : !!view.st[row.modelData.k]
                                             width: rows.width; height: row.modelData.s ? 54 : 42
                                             Column {
-                                                x: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                                                x: view.t.side; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                                                 width: parent.width - x - sw.width - 32
                                                 Text { text: row.modelData.t; color: view.sys.colFg; font { pixelSize: 13; family: view.sys.fontBody } }
                                                 Text { visible: !!row.modelData.s; width: parent.width; elide: Text.ElideRight
@@ -434,15 +425,15 @@ FocusScope {
                                             }
                                             Rectangle {
                                                 id: sw
-                                                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                                                anchors.right: parent.right; anchors.rightMargin: view.t.side; anchors.verticalCenter: parent.verticalCenter
                                                 width: 38; height: 22; radius: 11
-                                                color: row.value ? view.sys.colFg : Qt.rgba(1, 1, 1, 0.14)
+                                                color: row.value ? view.sys.colFg : view.t.track
                                                 opacity: view.st.clientState === undefined || (row.modelData.d && view.st.customDns) ? 0.4 : 1
                                                 Behavior on color { ColorAnimation { duration: 160 } }
                                                 Rectangle {
                                                     width: 16; height: 16; radius: 8; y: 3
                                                     x: row.value ? parent.width - width - 3 : 3
-                                                    color: row.value ? view.sys.colBg : Qt.rgba(1, 1, 1, 0.85)
+                                                    color: row.value ? view.sys.colBg : view.t.soft
                                                     Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                                                 }
                                             }

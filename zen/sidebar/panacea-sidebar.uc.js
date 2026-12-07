@@ -172,6 +172,10 @@
       let pic = false;
       try { pic = !!ind && getComputedStyle(ind, "::after").backgroundImage.startsWith("url("); } catch (e) {}
       w.toggleAttribute("panacea-keep-indicator", pic);
+      // the tab list stops firmly at its ends: no elastic bounce (Zen sets overscroll-behavior: auto
+      // on the inner scrollbox, which panacea-dock.css can't reach: ::part() doesn't work from a user sheet)
+      const sb = w.querySelector(".workspace-arrowscrollbox")?.scrollbox;
+      if (sb && sb.style.getPropertyValue("overscroll-behavior") !== "none") sb.style.setProperty("overscroll-behavior", "none", "important");
     }
   }
   const fitLater = () => { if (!sizeFrame) sizeFrame = requestAnimationFrame(() => requestAnimationFrame(fitPill)); };
