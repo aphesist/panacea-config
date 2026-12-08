@@ -1,3 +1,4 @@
+// panacea-local motion v1
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Shapes
@@ -153,7 +154,7 @@ FocusScope {
                 color: view.isOn ? view.sys.colFg : (powerMa.containsMouse ? view.t.controlHover : view.t.control)
                 scale: powerMa.pressed ? 0.97 : 1
                 Behavior on color { ColorAnimation { duration: 200 } }
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.curve } }
                 Shape {
                     anchors.centerIn: parent; width: 24; height: 24
                     preferredRendererType: Shape.CurveRenderer
@@ -204,8 +205,8 @@ FocusScope {
                 anchors.fill: parent
                 opacity: view.tab === "servers" ? 1 : 0; visible: opacity > 0
                 x: view.tab === "servers" ? 0 : -16
-                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.soft } }
+                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.curve } }
 
                 Rectangle {
                     id: searchBox
@@ -301,7 +302,7 @@ FocusScope {
                                 width: 12; height: 12
                                 visible: country.modelData.cities.length > 1
                                 rotation: country.open ? 90 : 0
-                                Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.curve } }
                                 preferredRendererType: Shape.CurveRenderer
                                 ShapePath { fillColor: "transparent"; strokeColor: view.sys.colMuted; strokeWidth: 1.6
                                             capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
@@ -322,7 +323,7 @@ FocusScope {
                             width: parent.width
                             height: country.open ? cities.implicitHeight : 0
                             clip: true
-                            Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.curve } }
                             Column {
                                 id: cities
                                 width: parent.width
@@ -370,8 +371,8 @@ FocusScope {
                 anchors.fill: parent
                 opacity: view.tab === "settings" ? 1 : 0; visible: opacity > 0
                 x: view.tab === "settings" ? 0 : 16
-                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.soft } }
+                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.curve } }
                 clip: true; contentHeight: setCol.implicitHeight + 6
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {
@@ -434,7 +435,7 @@ FocusScope {
                                                     width: 16; height: 16; radius: 8; y: 3
                                                     x: row.value ? parent.width - width - 3 : 3
                                                     color: row.value ? view.sys.colBg : view.t.soft
-                                                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: PkMotion.curve } }
                                                 }
                                             }
                                             MouseArea {

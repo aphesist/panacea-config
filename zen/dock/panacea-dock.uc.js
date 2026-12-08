@@ -561,9 +561,11 @@
         .map((x) => { const L = B[(x.k + 23) % 24], R = B[(x.k + 1) % 24];
                       return { n: x.n + L.n + R.n, r: x.r + L.r + R.r, g: x.g + L.g + R.g, b: x.b + L.b + R.b }; })
         .filter((x) => vivid && x.n / vivid >= 0.06)
-        .sort((a, b) => b.n - a.n).slice(0, 3);
+        .sort((a, b) => b.n - a.n).slice(0, 4);
       const hex = (v) => Math.round(v).toString(16).padStart(2, "0");
-      if (peaks.length) out = peaks.map((x) => "#" + hex(x.r / x.n) + hex(x.g / x.n) + hex(x.b / x.n)).join(" ");
+      // round the colour wheel, so the island's gradient flows (Google: blue, red, yellow, green)
+      const hue = (x) => { const r = x.r / x.n, g = x.g / x.n, b = x.b / x.n; return Math.atan2(1.732 * (g - b), 2 * r - g - b); };
+      if (peaks.length) out = peaks.sort((a, b) => hue(a) - hue(b)).map((x) => "#" + hex(x.r / x.n) + hex(x.g / x.n) + hex(x.b / x.n)).join(" ");
     } catch (e) { return null; }
     finally { if (src.startsWith("blob:")) URL.revokeObjectURL(src); }
     glowColors[host] = out;
