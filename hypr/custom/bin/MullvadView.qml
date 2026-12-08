@@ -211,7 +211,9 @@ FocusScope {
                 Rectangle {
                     id: searchBox
                     width: parent.width; height: 38; radius: height / 2
-                    color: search.activeFocus ? view.t.surfaceHover : view.t.surface
+                    color: view.t.bg
+                    border.width: 1
+                    border.color: search.activeFocus ? view.t.veil(0.22) : view.t.stroke
                     Behavior on color { ColorAnimation { duration: 150 } }
                     TextInput {
                         id: search
