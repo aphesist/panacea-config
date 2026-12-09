@@ -28,4 +28,4 @@ claudeBind("zenTab", "SUPER + Z", "qs -p " .. HOME .. "/.config/panacea ipc call
 claudeBind("askClaude", "SUPER + SHIFT + C", HOME .. "/.config/panacea/scripts/custom/ask_claude.sh")
 
 -- task manager in the island (like Ctrl+Shift+Esc on Windows)
-hl.bind("SUPER + SHIFT + Escape", hl.dsp.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/panacea ipc call pill tasks"))
+claudeBind("tasks", "SUPER + SHIFT + Escape", "qs -p " .. os.getenv("HOME") .. "/.config/panacea ipc call pill tasks")   -- id "tasks": the Shortcuts page
