@@ -19,4 +19,5 @@ fi
 # hyprpaper runs as its own service (panacea-wallpaper.service), so it survives
 # restarts of the Panacea shell and comes back by itself if it crashes
 [ "$*" = "hyprpaper" ] && exec systemctl --user start panacea-wallpaper.service
+case "$*" in *switch_theme.sh*) systemctl --user start panacea-wallpaper.service ;; esac
 exec sh -c "$*"

@@ -11,6 +11,7 @@ ColumnLayout {
     id: page
 
     property var sys
+    property bool embedded: false          // inside Settings > AI: its "web" switch is there, not here
     property string zilla: "checking"      // on | off | missing | leak | noaddon | checking
     readonly property bool spaceMode: (page.sys.cfg.claudeBrowserMode || "space") !== "profile"
 
@@ -48,6 +49,7 @@ ColumnLayout {
 
         SetToggle {
             sys: page.sys
+            visible: !page.embedded
             label: "Let Claude use the browser"
             sub: page.spaceMode ? "In a \"Claude\" Space of your own Zen, signed in as you. It only touches the tabs it opens there."
                                 : "In a Zen profile of its own (claude-zen-sandbox): your Zen, its tabs and logins stay out of reach."
